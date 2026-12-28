@@ -155,7 +155,7 @@ Double-click a network name, often `eth0`, to start capturing. Click any packet 
 ### The big picture
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Packet"] --> B["Wireshark<br>decodes it"]
     B --> C["Clean View<br>plugin"]
     C --> D["Sentence<br>and warnings"]
