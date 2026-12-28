@@ -72,7 +72,7 @@ Version: $version
 Architecture: $arch
 Maintainer: Itsloai121 <192456436+Itsloai121@users.noreply.github.com>
 Installed-Size: $(du -sk "$stage" | cut -f1)
-Depends: $libs, libcap2-bin, adduser, qt6-qpa-plugins, qt6-svg-plugins
+Depends: $libs, libcap2-bin, adduser, qt6-qpa-plugins, qt6-svg-plugins, fonts-dejavu-core
 Recommends: libqt6multimedia6
 Section: net
 Priority: optional

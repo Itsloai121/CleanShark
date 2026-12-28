@@ -5,6 +5,7 @@ Usage: test_plugin.py [TSHARK] [--installed]
   --installed   the tshark already loads the plugin, so don't pass it again
 """
 
+import csv
 import json
 import os
 import subprocess
@@ -13,6 +14,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.join(os.path.dirname(HERE), "plugin", "clean_view.lua")
+BUTTONS = os.path.join(os.path.dirname(HERE), "profile", "Clean View", "dfilter_buttons")
 sys.path.insert(0, HERE)
 import make_sample  # noqa: E402
 
@@ -33,7 +35,7 @@ EXPECTED = {
     22: ("Connection", "resets the connection", "", "Connection reset"),
 }
 FIELDS = ["frame.number", "cleanview.kind", "cleanview.what", "cleanview.alert",
-          "cleanview.problem", "cleanview.src_name", "cleanview.card"]
+          "cleanview.problem", "cleanview.noise", "cleanview.src_name", "cleanview.card"]
 
 
 def main():
@@ -55,6 +57,12 @@ def main():
         for f in FIELDS:
             cmd += ["-e", f]
         run = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8")
+        shown = {}
+        with open(BUTTONS, encoding="utf-8", newline="") as f:
+            for _, label, expression, _ in csv.reader(f):
+                got = subprocess.run(cmd[:cmd.index("-e")] + ["-e", "frame.number", "-Y", expression],
+                                     env=env, capture_output=True, text=True, encoding="utf-8")
+                shown[label] = [int(n) for n in got.stdout.split()] if got.returncode == 0 else got.stderr
     if run.returncode or "Lua" in run.stderr:
         print(run.stderr)
         return 1
@@ -65,6 +73,13 @@ def main():
             rows[int(cells[0])] = dict(zip(FIELDS, cells))
 
     failed = 0
+    noise = [n for n, row in rows.items() if row["cleanview.noise"]]
+    for label, want in (("Hide noise", [n for n in rows if n not in noise]),
+                        ("Security alerts", [n for n, row in rows.items() if row["cleanview.alert"]]),
+                        ("Problems", [n for n, row in rows.items() if row["cleanview.problem"]])):
+        good = shown.get(label) == want and 0 < len(want) < len(rows)
+        print("%s button %-16s shows packets %s" % ("ok  " if good else "FAIL", label, shown.get(label)))
+        failed += not good
     total = len(make_sample.packets())
     if len(rows) != total:
         print("FAIL  expected %d packets, got %d" % (total, len(rows)))

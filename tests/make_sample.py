@@ -132,7 +132,9 @@ def packets():
     ])
 
 
-def main(path):
+def main(path, pc=PC, router=ROUTER):
+    global PC, ROUTER
+    PC, ROUTER = pc, router
     with open(path, "wb") as f:
         f.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         for i, data in enumerate(packets()):
@@ -142,4 +144,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])      # FILE [PC_ADDRESS ROUTER_ADDRESS]

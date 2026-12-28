@@ -81,7 +81,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            python3 xvfb xauth openbox xdotool imagemagick tesseract-ocr tesseract-ocr-eng iputils-ping
+            python3 xvfb xauth openbox xdotool imagemagick tesseract-ocr tesseract-ocr-eng iputils-ping hostname
       - run: sh tests/installed.sh screens
       - uses: actions/upload-artifact@v7
         if: always()

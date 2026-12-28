@@ -12,7 +12,7 @@ gui.geometry_main_extra_split: 000000ff0000000100000002000001740000017500fffffff
 column.width:
         %m, 52,
         %t, 70,
-        "%Cus:cleanview.src_name", 120,
+        "%Cus:cleanview.src_name", 130,
         "%Cus:cleanview.dst_name", 130,
-        "%Cus:cleanview.kind", 105,
+        "%Cus:cleanview.kind", 130,
         "%Cus:cleanview.what", 700

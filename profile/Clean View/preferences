@@ -1,6 +1,6 @@
 # CleanShark "Clean View" profile: dark theme, plain-language layout
 gui.color_scheme: dark
-gui.qt.font_name: Sans Serif,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+gui.qt.font_name: DejaVu Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 gui.column.format:
 	"No.", "%m",
