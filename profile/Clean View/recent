@@ -1,0 +1,18 @@
+# Starting sizes for the "Clean View" profile. Wireshark rewrites its own copy.
+gui.packet_list_show: true
+gui.tree_view_show: true
+gui.byte_view_show: false
+gui.packet_diagram_show: false
+gui.packet_list_colorize: true
+gui.time_format: RELATIVE
+gui.geometry_main_upper_pane: 423
+gui.geometry_main_lower_pane: 480
+gui.geometry_main_master_split: 000000ff00000001000000020000050a0000028a00ffffffff010000000100
+gui.geometry_main_extra_split: 000000ff0000000100000002000001740000017500ffffffff010000000200
+column.width:
+        %m, 52,
+        %t, 70,
+        "%Cus:cleanview.src_name", 120,
+        "%Cus:cleanview.dst_name", 130,
+        "%Cus:cleanview.kind", 105,
+        "%Cus:cleanview.what", 700

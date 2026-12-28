@@ -1,0 +1,20 @@
+#!/bin/sh
+# Start Wireshark with the Clean View profile. Settings live in the same
+# folder as Kali's own Wireshark; only the "Clean View" profile is added.
+set -eu
+app=/opt/cleanshark
+name="Clean View"
+
+if [ -n "${WIRESHARK_CONFIG_DIR:-}" ]; then
+    settings=$WIRESHARK_CONFIG_DIR
+else
+    settings=${XDG_CONFIG_HOME:-$HOME/.config}/wireshark
+    if [ ! -d "$settings" ] && [ -d "$HOME/.wireshark" ]; then
+        settings=$HOME/.wireshark
+    fi
+fi
+if [ ! -d "$settings/profiles/$name" ]; then
+    mkdir -p "$settings/profiles"
+    cp -r "$app/share/wireshark/profiles/$name" "$settings/profiles/"
+fi
+exec "$app/bin/wireshark" -C "$name" "$@"

@@ -1,0 +1,387 @@
+diff --git a/ui/qt/CMakeLists.txt b/ui/qt/CMakeLists.txt
+index f3080cf..979059a 100644
+--- a/ui/qt/CMakeLists.txt
++++ b/ui/qt/CMakeLists.txt
+@@ -241,6 +241,8 @@ set(WIRESHARK_QT_HEADERS
+ 	profile_dialog.h
+ 	progress_frame.h
+ 	proto_tree.h
++	clean_card_view.h
++	clean_net_info.h
+ 	protocol_hierarchy_dialog.h
+ 	protocol_preferences_menu.h
+ 	recent_file_status.h
+@@ -510,6 +512,8 @@ set(WIRESHARK_QT_SRC
+ 	profile_dialog.cpp
+ 	progress_frame.cpp
+ 	proto_tree.cpp
++	clean_card_view.cpp
++	clean_net_info.cpp
+ 	protocol_hierarchy_dialog.cpp
+ 	protocol_preferences_menu.cpp
+ 	recent_file_status.cpp
+diff --git a/ui/qt/main_application.cpp b/ui/qt/main_application.cpp
+index af1ae96..6dcc865 100644
+--- a/ui/qt/main_application.cpp
++++ b/ui/qt/main_application.cpp
+@@ -272,11 +272,8 @@ void MainApplication::refreshPacketData()
+ 
+ #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0) && defined(Q_OS_WIN)
+ void MainApplication::colorSchemeChanged() {
+-    if (ColorUtils::themeIsDark()) {
+-        setStyle(QStyleFactory::create("fusion"));
+-    } else {
+-        setStyle(QStyleFactory::create("windowsvista"));
+-    }
++    // Clean View edition: always the dark purple Fusion theme.
++    ColorUtils::applyCleanViewTheme();
+ }
+ #endif
+ 
+@@ -819,6 +816,12 @@ MainApplication::MainApplication(int &argc,  char **argv) :
+         ).arg(Qt::TextSelectableByMouse);
+     qApp->setStyleSheet(app_style_sheet);
+ 
++    // Clean View edition: dark purple theme from the very start.
++#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
++    styleHints()->setColorScheme(Qt::ColorScheme::Dark);
++#endif
++    ColorUtils::applyCleanViewTheme();
++
+     // If our window text is lighter than the window background, assume the theme is dark.
+     prefs_set_gui_theme_is_dark(ColorUtils::themeIsDark());
+ 
+diff --git a/ui/qt/main_window.h b/ui/qt/main_window.h
+index 3b4fe53..e0d9b08 100644
+--- a/ui/qt/main_window.h
++++ b/ui/qt/main_window.h
+@@ -40,6 +40,8 @@ class PacketList;
+ class ProfileSwitcher;
+ class ProtoTree;
+ class WelcomePage;
++class CleanCardView;
++class QTabWidget;
+ 
+ typedef struct _capture_file capture_file;
+ 
+@@ -107,6 +109,9 @@ protected:
+ 
+     PacketList *packet_list_;
+     ProtoTree *proto_tree_;
++    QTabWidget *details_tabs_ = nullptr;     // Clean View: "Clean View" + "Full details" tabs
++    CleanCardView *clean_card_ = nullptr;    // Clean View: plain-language packet card
++    QWidget *detailsWidget();                // details_tabs_ if present, else proto_tree_
+     DataSourceTab *data_source_tab_;
+     PacketDiagram *packet_diagram_;
+     DisplayFilterCombo *df_combo_box_;
+diff --git a/ui/qt/main_window_layout.cpp b/ui/qt/main_window_layout.cpp
+index 7d0070b..34d8177 100644
+--- a/ui/qt/main_window_layout.cpp
++++ b/ui/qt/main_window_layout.cpp
+@@ -23,6 +23,7 @@
+ #include <QRect>
+ #include <QAction>
+ #include <QStackedWidget>
++#include <QTabWidget>
+ #include <QToolBar>
+ 
+ #include <ui/qt/data_source_tab.h>
+@@ -43,6 +44,11 @@ void MainWindow::showCapture()
+     main_stack_->setCurrentWidget(&master_split_);
+ }
+ 
++QWidget* MainWindow::detailsWidget()
++{
++    return details_tabs_ ? static_cast<QWidget *>(details_tabs_) : static_cast<QWidget *>(proto_tree_);
++}
++
+ QWidget* MainWindow::getLayoutWidget(layout_pane_content_e type) {
+     switch (type) {
+         case layout_pane_content_none:
+@@ -50,7 +56,7 @@ QWidget* MainWindow::getLayoutWidget(layout_pane_content_e type) {
+         case layout_pane_content_plist:
+             return packet_list_;
+         case layout_pane_content_pdetails:
+-            return proto_tree_;
++            return detailsWidget();
+         case layout_pane_content_pbytes:
+             return data_source_tab_;
+         case layout_pane_content_pdiagram:
+@@ -86,7 +92,7 @@ void MainWindow::layoutPanes()
+     // This hides each widget as well.
+     bool frozen = packet_list_->freeze(); // Clears tree, byte view tabs, and diagram.
+     packet_list_->setParent(main_stack_);
+-    proto_tree_->setParent(main_stack_);
++    detailsWidget()->setParent(main_stack_);
+     data_source_tab_->setParent(main_stack_);
+     if (packet_diagram_) {
+         packet_diagram_->setParent(main_stack_);
+@@ -163,7 +169,7 @@ void MainWindow::layoutPanes()
+ 
+     extra_split_.setVisible(ms_children.contains(&extra_split_));
+     packet_list_->setVisible(ms_children.contains(packet_list_) && recent.packet_list_show);
+-    proto_tree_->setVisible(ms_children.contains(proto_tree_) && recent.tree_view_show);
++    detailsWidget()->setVisible(ms_children.contains(detailsWidget()) && recent.tree_view_show);
+     data_source_tab_->setVisible(ms_children.contains(data_source_tab_) && recent.byte_view_show);
+     if (packet_diagram_) {
+         packet_diagram_->setVisible(ms_children.contains(packet_diagram_) && recent.packet_diagram_show);
+diff --git a/ui/qt/proto_tree.cpp b/ui/qt/proto_tree.cpp
+index 1e80197..c639997 100644
+--- a/ui/qt/proto_tree.cpp
++++ b/ui/qt/proto_tree.cpp
+@@ -97,6 +97,7 @@ ProtoTree::ProtoTree(QWidget *parent, epan_dissect_t *edt_fixed) :
+ void ProtoTree::clear() {
+     proto_tree_model_->setRootNode(NULL);
+     updateContentWidth();
++    emit rootNodeChanged(nullptr);
+ }
+ 
+ void ProtoTree::connectToMainWindow()
+@@ -524,6 +525,7 @@ void ProtoTree::setRootNode(proto_node *root_node) {
+     connect(this, &ProtoTree::expanded, this, &ProtoTree::syncExpanded);
+ 
+     updateContentWidth();
++    emit rootNodeChanged(root_node);
+ }
+ 
+ void ProtoTree::emitRelatedFrame(int related_frame, ft_framenum_type_t framenum_type)
+@@ -730,6 +732,7 @@ void ProtoTree::selectedFrameChanged(QList<int> frames)
+     } else {
+         // Clear the proto tree contents as they have become invalid.
+         proto_tree_model_->setRootNode(NULL);
++        emit rootNodeChanged(nullptr);
+     }
+ }
+ 
+diff --git a/ui/qt/proto_tree.h b/ui/qt/proto_tree.h
+index a00f979..b7fbaed 100644
+--- a/ui/qt/proto_tree.h
++++ b/ui/qt/proto_tree.h
+@@ -77,6 +77,7 @@ signals:
+     void relatedFrame(int, ft_framenum_type_t);
+     void showProtocolPreferences(const QString module_name);
+     void editProtocolPreference(pref_t *pref, module_t *module);
++    void rootNodeChanged(proto_node *root_node); // Clean View: emitted whenever the shown packet changes
+ 
+ public slots:
+ 
+diff --git a/ui/qt/utils/color_utils.cpp b/ui/qt/utils/color_utils.cpp
+index 2ac2e9d..1bfd64f 100644
+--- a/ui/qt/utils/color_utils.cpp
++++ b/ui/qt/utils/color_utils.cpp
+@@ -13,6 +13,8 @@
+ #include <QApplication>
+ #include <QPainter>
+ #include <QPalette>
++#include <QStyle>
++#include <QStyleFactory>
+ 
+ #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+ #include <QStyleHints>
+@@ -163,26 +165,65 @@ bool ColorUtils::themeIsDark()
+ }
+ 
+ #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+-void ColorUtils::setScheme(int scheme)
+-{
+-    switch (scheme) {
+-    case COLOR_SCHEME_LIGHT:
+-        qApp->styleHints()->setColorScheme(Qt::ColorScheme::Light);
+-        break;
+-    case COLOR_SCHEME_DARK:
+-        qApp->styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+-        break;
+-    case COLOR_SCHEME_DEFAULT:
+-    default:
+-        qApp->styleHints()->setColorScheme(Qt::ColorScheme::Unknown);
+-    }
++void ColorUtils::setScheme(int)
++{
++    // Clean View edition: always the dark purple theme, whatever the preference says.
++    qApp->styleHints()->setColorScheme(Qt::ColorScheme::Dark);
++    applyCleanViewTheme();
+ }
+ #else
+ void ColorUtils::setScheme(int)
+ {
++    applyCleanViewTheme();
+ }
+ #endif
+ 
++void ColorUtils::applyCleanViewTheme()
++{
++    if (qApp->style() && qApp->style()->name().compare(QStringLiteral("fusion"), Qt::CaseInsensitive) != 0) {
++        qApp->setStyle(QStyleFactory::create(QStringLiteral("fusion")));
++    }
++
++    const QColor window("#1f1534");      // menus, toolbars, panels
++    const QColor base("#1a1130");        // lists, trees, text fields, start screen
++    const QColor alternate("#221839");
++    const QColor button("#2b1f47");
++    const QColor text("#eee8fa");
++    const QColor muted("#a397c2");
++    const QColor disabled("#6f6390");
++    const QColor highlight("#7c5cff");
++    const QColor link("#b9a4ff");
++
++    QPalette p;
++    for (QPalette::ColorGroup g : { QPalette::Active, QPalette::Inactive, QPalette::Disabled }) {
++        const bool off = (g == QPalette::Disabled);
++        p.setColor(g, QPalette::Window, window);
++        p.setColor(g, QPalette::WindowText, off ? disabled : text);
++        p.setColor(g, QPalette::Base, base);
++        p.setColor(g, QPalette::AlternateBase, alternate);
++        p.setColor(g, QPalette::ToolTipBase, button);
++        p.setColor(g, QPalette::ToolTipText, text);
++        p.setColor(g, QPalette::PlaceholderText, muted);
++        p.setColor(g, QPalette::Text, off ? disabled : text);
++        p.setColor(g, QPalette::Button, button);
++        p.setColor(g, QPalette::ButtonText, off ? disabled : text);
++        p.setColor(g, QPalette::BrightText, QColor("#ffffff"));
++        p.setColor(g, QPalette::Light, QColor("#43346a"));
++        p.setColor(g, QPalette::Midlight, QColor("#362a57"));
++        p.setColor(g, QPalette::Mid, QColor("#2b2046"));
++        p.setColor(g, QPalette::Dark, QColor("#120b20"));
++        p.setColor(g, QPalette::Shadow, QColor("#08050f"));
++        p.setColor(g, QPalette::Highlight, off ? QColor("#3a2d55") : highlight);
++        p.setColor(g, QPalette::HighlightedText, QColor("#ffffff"));
++        p.setColor(g, QPalette::Link, link);
++        p.setColor(g, QPalette::LinkVisited, QColor("#d0b8ff"));
++#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
++        p.setColor(g, QPalette::Accent, highlight);
++#endif
++    }
++    QApplication::setPalette(p);
++}
++
+ QBrush ColorUtils::themeLinkBrush()
+ {
+     return qApp->palette().link();
+diff --git a/ui/qt/utils/color_utils.h b/ui/qt/utils/color_utils.h
+index dac8c31..93e875d 100644
+--- a/ui/qt/utils/color_utils.h
++++ b/ui/qt/utils/color_utils.h
+@@ -52,6 +52,8 @@ public:
+     static bool themeIsDark();
+ 
+     static void setScheme(int scheme);
++    /** Clean View edition: dark purple Fusion theme for the whole application. */
++    static void applyCleanViewTheme();
+     /**
+      * Returns an appropriate link color for the current mode.
+      * @return A brush suitable for setting a text color.
+diff --git a/ui/qt/welcome_page.cpp b/ui/qt/welcome_page.cpp
+index e06b203..e1c7ace 100644
+--- a/ui/qt/welcome_page.cpp
++++ b/ui/qt/welcome_page.cpp
+@@ -187,23 +187,13 @@ void WelcomePage::appInitialized()
+ 
+ void WelcomePage::applySidebarPreferences()
+ {
+-    // There are slides that will be shown EVEN if the section card is set hidden through the preferences.
+-    // hasVisibleSlides() checks if there are any slides that should be shown, as well as the user's preferences.
+-    bool slidesAreVisible = welcome_ui_->tipsSectionCard->hasVisibleSlides();
+-
+-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerEvents, recent.gui_welcome_page_sidebar_tips_events);
+-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, recent.gui_welcome_page_sidebar_tips_sponsorship);
+-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, recent.gui_welcome_page_sidebar_tips_tips);
+-    welcome_ui_->tipsSectionCard->setAutoAdvance(recent.gui_welcome_page_sidebar_tips_auto_advance);
+-    welcome_ui_->tipsSectionCard->setAutoAdvanceInterval(recent.gui_welcome_page_sidebar_tips_interval);
+-    welcome_ui_->tipsSectionCard->setVisible(slidesAreVisible);
+-
+-    welcome_ui_->learnSectionCard->setVisible(recent.gui_welcome_page_sidebar_learn_visible);
+-
+-    // Hide the entire sidebar container when all sidebar widgets are disabled,
+-    // so the main content area can expand to fill the full window width.
+-    bool sidebar_visible = slidesAreVisible || recent.gui_welcome_page_sidebar_learn_visible;
+-    welcome_ui_->sidebarContainer->setVisible(sidebar_visible);
++    // Clean View edition: the sidebar (sponsor / event / tip slides, the Learn
++    // card and the Discord / Donate buttons) is always removed, so the
++    // capture list fills the whole start screen.
++    welcome_ui_->tipsSectionCard->setAutoAdvance(false);
++    welcome_ui_->tipsSectionCard->setVisible(false);
++    welcome_ui_->learnSectionCard->setVisible(false);
++    welcome_ui_->sidebarContainer->setVisible(false);
+ }
+ 
+ #ifdef HAVE_LIBPCAP
+@@ -524,8 +514,8 @@ void WelcomePage::updateStyleSheets()
+                 "  padding: 0.33em;"
+                 "}"
+                 )
+-            .arg(QColor(tango_aluminium_6).name())   // Text color
+-            .arg(QColor(tango_sky_blue_2).name());   // Background color
++            .arg(QStringLiteral("#ffffff"))          // Text color (Clean View purple theme)
++            .arg(QStringLiteral("#5b3fd1"));         // Background color
+     welcome_ui_->mainWelcomeBanner->setStyleSheet(banner_ss);
+ 
+     QString title_button_ss = QStringLiteral(
+@@ -536,8 +526,8 @@ void WelcomePage::updateStyleSheets()
+             "  color: %2;"
+             "}"
+             )
+-            .arg(QColor(tango_aluminium_4).name())   // Text color
+-            .arg(QColor(tango_sky_blue_4).name());   // Hover color
++            .arg(QStringLiteral("#c9bfe3"))          // Text color (Clean View purple theme)
++            .arg(QStringLiteral("#b9a4ff"));         // Hover color
+ 
+     // XXX Is there a better term than "flavor"? Provider? Admonition (a la DocBook)?
+     // Release_source?
+diff --git a/ui/qt/wireshark_main_window.cpp b/ui/qt/wireshark_main_window.cpp
+index 076e66e..7440c67 100644
+--- a/ui/qt/wireshark_main_window.cpp
++++ b/ui/qt/wireshark_main_window.cpp
+@@ -63,6 +63,7 @@ DIAG_ON(frame-larger-than=)
+ #include "packet_diagram.h"
+ #include "packet_list.h"
+ #include "proto_tree.h"
++#include "clean_card_view.h"
+ #include "simple_dialog.h"
+ #include "tap_parameter_dialog.h"
+ #include "wireless_frame.h"
+@@ -550,6 +551,23 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
+     proto_tree_ = new ProtoTree(&master_split_);
+     proto_tree_->installEventFilter(this);
+ 
++    // Clean View: the details pane becomes two tabs - a plain-language card
++    // (default) and the original protocol tree ("Full details").
++    CleanCardView::publishNetworkInfo();
++    clean_card_ = new CleanCardView();
++    details_tabs_ = new QTabWidget(&master_split_);
++    details_tabs_->setDocumentMode(true);
++    details_tabs_->addTab(clean_card_, tr("Clean View"));
++    details_tabs_->addTab(proto_tree_, tr("Full details"));
++    connect(proto_tree_, &ProtoTree::rootNodeChanged, clean_card_, &CleanCardView::setRootNode);
++    connect(clean_card_, &CleanCardView::showFullDetails, this, [this]() {
++        details_tabs_->setCurrentWidget(proto_tree_);
++    });
++    connect(clean_card_, &CleanCardView::filterRequested, this, [this](const QString &filter) {
++        df_combo_box_->lineEdit()->setText(filter);
++        filterPackets(filter, true);
++    });
++
+     packet_list_->setProtoTree(proto_tree_);
+     packet_list_->setProfileSwitcher(profile_switcher_);
+     packet_list_->installEventFilter(this);
+@@ -2119,7 +2137,7 @@ void WiresharkMainWindow::initShowHideMainWidgets()
+ #endif
+     shmw_actions[main_ui_->actionViewStatusBar] = main_ui_->statusBar;
+     shmw_actions[main_ui_->actionViewPacketList] = packet_list_;
+-    shmw_actions[main_ui_->actionViewPacketDetails] = proto_tree_;
++    shmw_actions[main_ui_->actionViewPacketDetails] = detailsWidget();
+     shmw_actions[main_ui_->actionViewPacketBytes] = data_source_tab_;
+     shmw_actions[main_ui_->actionViewPacketDiagram] = packet_diagram_;
+ 
+diff --git a/ui/qt/wireshark_main_window_slots.cpp b/ui/qt/wireshark_main_window_slots.cpp
+index 0c9f825..7f1acbd 100644
+--- a/ui/qt/wireshark_main_window_slots.cpp
++++ b/ui/qt/wireshark_main_window_slots.cpp
+@@ -2683,7 +2683,7 @@ void WiresharkMainWindow::showHideMainWidgets(QAction *action)
+     } else if (widget == packet_list_) {
+         recent.packet_list_show = show;
+         main_ui_->actionViewPacketList->setChecked(show);
+-    } else if (widget == proto_tree_) {
++    } else if (widget == proto_tree_ || widget == detailsWidget()) {
+         recent.tree_view_show = show;
+         main_ui_->actionViewPacketDetails->setChecked(show);
+     } else if (widget == data_source_tab_) {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="Raw packet bytes go through the Clean View plugin and come out as one plain sentence with a warning">
+  <style>
+    svg { --card: #1a1130; --dots: #33284d; --panel: #271b45; --accent: #9b82ff; --second: #ff8a5b; --soft: #c9bfe3; }
+    .card { fill: var(--card); } .panel { fill: var(--panel); } .accent { fill: var(--accent); } .second { fill: var(--second); }
+    .accent-line { stroke: var(--accent); } .second-line { stroke: var(--second); }
+    text { font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 28px; font-weight: 700; fill: #F4F7F6; } .small { font-size: 23px; fill: var(--soft); }
+    .flow { stroke-dasharray: 10 12; animation: flow 1.6s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -44; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="card" width="1200" height="420" rx="20"/>
+  <g class="panel"><rect x="40" y="40" width="320" height="340" rx="14"/><rect x="440" y="40" width="320" height="340" rx="14"/><rect x="840" y="40" width="320" height="340" rx="14"/></g>
+  <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="second-line">
+    <path class="flow" d="M370 150 H410"/><path d="M414 140 L426 150 L414 160"/>
+    <path class="flow" d="M770 150 H810"/><path d="M814 140 L826 150 L814 160"/>
+  </g>
+  <g id="moment-1"><text x="112" y="104" style="font:600 20px Consolas,Menlo,monospace;text-anchor:start" fill="#c9bfe3">45 00 02 1c</text><text x="112" y="146" style="font:600 20px Consolas,Menlo,monospace;text-anchor:start" fill="#c9bfe3">c0 a8 01 0a</text><text x="112" y="188" style="font:600 20px Consolas,Menlo,monospace;text-anchor:start" fill="#c9bfe3">cb 00 71 50</text><text x="112" y="230" style="font:600 20px Consolas,Menlo,monospace;text-anchor:start" fill="#c9bfe3">70 61 73 73</text></g>
+  <g id="moment-2"><rect class="card" x="480" y="84" width="240" height="160" rx="12"/><text x="600" y="126" style="font-size:20px;fill:#F4F7F6;font-weight:700">clean_view.lua</text><g fill="none" class="second-line" stroke-width="4" stroke-linecap="round"><path d="M510 156 H640"/><path d="M530 182 H680"/><path d="M530 208 H610"/></g></g>
+  <g id="moment-3"><rect class="card" x="866" y="80" width="268" height="170" rx="12"/><text x="886" y="116" style="text-anchor:start;font-size:19px;fill:#F4F7F6;font-weight:700">Your PC asks web server</text><text x="886" y="142" style="text-anchor:start;font-size:19px;fill:#F4F7F6;font-weight:700">www.example.com</text><rect x="886" y="164" width="228" height="64" rx="10" fill="#3d1a30"/><text x="898" y="191" style="text-anchor:start;font-size:17px;fill:#ff8fa3;font-weight:700">Password sent without</text><text x="898" y="214" style="text-anchor:start;font-size:17px;fill:#ff8fa3;font-weight:700">encryption</text></g>
+  <text class="title" x="200" y="300">Raw packet</text><text class="small" x="200" y="338">bytes and codes</text>
+  <text class="title" x="600" y="300">Clean View</text><text class="small" x="600" y="338">reads and sorts it</text>
+  <text class="title" x="1000" y="300">Plain sentence</text><text class="small" x="1000" y="338">plus warnings</text>
+</svg>

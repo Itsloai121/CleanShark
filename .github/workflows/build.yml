@@ -1,0 +1,107 @@
+name: Build for Kali
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick-tests:
+    runs-on: ubuntu-latest
+    container: kalilinux/kali-rolling
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install test tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            tshark python3 g++ pkgconf qt6-base-dev shellcheck
+      - run: sh tests/run.sh
+
+  package:
+    runs-on: ubuntu-latest
+    container: kalilinux/kali-rolling
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            $(cat packaging/build-deps.txt)
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ hashFiles('versions.env') }}-${{ github.sha }}
+          restore-keys: ccache-${{ hashFiles('versions.env') }}-
+      - name: Get Wireshark and add Clean View
+        run: sh packaging/get-source.sh
+      - name: Pack the matching source code
+        run: |
+          . ./versions.env
+          mkdir -p dist
+          tar -C build --exclude=.git -I 'xz -T0 -2' \
+            -cf "dist/cleanshark_$WIRESHARK_VERSION-$CLEANSHARK_REVISION.source.tar.xz" wireshark
+      - name: Compile and make the package
+        run: sh packaging/build-deb.sh
+      - run: dpkg-deb --info dist/*.deb && dpkg-deb --contents dist/*.deb | awk '{print $6}' | grep -vE '/$' | head -60
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/
+
+  install-test:
+    needs: package
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add NET_ADMIN --cap-add NET_RAW
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - name: Install the package on a clean Kali
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            python3 xvfb xauth openbox xdotool imagemagick tesseract-ocr tesseract-ocr-eng iputils-ping
+      - run: sh tests/installed.sh screens
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: screens/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [quick-tests, package, install-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "CleanShark ${GITHUB_REF_NAME#v}" --notes-file RELEASE_NOTES.md

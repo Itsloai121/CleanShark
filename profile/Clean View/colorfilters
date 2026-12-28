@@ -1,0 +1,8 @@
+@Security alert@cleanview.alert@[23130,8224,13364][61166,59624,64250]
+@Problem@cleanview.problem@[23130,15420,13364][61166,59624,64250]
+@Background noise@cleanview.noise@[6682,4369,12336][32125,29041,39321]
+@Encrypted@cleanview.kind == "Encrypted"@[7196,9509,21074][61166,59624,64250]
+@Name lookup@cleanview.kind == "Name lookup"@[16448,8481,12079][61166,59624,64250]
+@Connection@cleanview.kind == "Connection"@[6682,11822,15677][61166,59624,64250]
+@Network upkeep@cleanview.kind == "Network upkeep"@[16448,11051,10023][61166,59624,64250]
+@Unencrypted web@cleanview.kind == "Unencrypted web"@[16191,9252,17733][61166,59624,64250]

@@ -1,0 +1,3 @@
+"TRUE","Hide noise","!cleanview.noise","Hide background chatter (device discovery, ARP, empty acknowledgements)"
+"TRUE","Security alerts","cleanview.alert","Only packets with a security alert"
+"TRUE","Problems","cleanview.problem","Only packets where something went wrong"

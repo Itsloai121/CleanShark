@@ -1,0 +1,16 @@
+#!/bin/sh
+# Capturing needs special network permissions. Give them to the small capture
+# helper only, and let only members of the "wireshark" group run it. This is
+# the same arrangement that Kali's own Wireshark uses.
+set -e
+if [ "$1" = configure ]; then
+    helper=/opt/cleanshark/bin/dumpcap
+    getent group wireshark >/dev/null || addgroup --quiet --system wireshark
+    chown root:wireshark "$helper"
+    chmod 0750 "$helper"
+    if ! setcap cap_net_raw,cap_net_admin=eip "$helper"; then
+        echo "cleanshark: could not give the capture helper its permissions." >&2
+        echo "cleanshark: opening saved captures works, live capture will not." >&2
+    fi
+fi
+exit 0

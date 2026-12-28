@@ -1,0 +1,18 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Wireshark
+Source: https://gitlab.com/wireshark/wireshark
+Comment:
+ CleanShark is an unofficial, modified build of Wireshark. The changes are at
+ https://github.com/Itsloai121/CleanShark. The Wireshark project did not make
+ it and does not support it.
+
+Files: *
+Copyright: 1998-2026 Gerald Combs <gerald@wireshark.org> and contributors
+License: GPL-2+
+
+Files: opt/cleanshark/lib/wireshark/plugins/clean_view.lua
+Copyright: 2026 Itsloai121
+License: GPL-2+
+
+License: GPL-2+
+ On Debian and Kali, the full text is in /usr/share/common-licenses/GPL-2.

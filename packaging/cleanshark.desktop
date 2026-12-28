@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CleanShark
+GenericName=Network Analyzer
+Comment=Wireshark with a plain-language view of every packet
+Icon=cleanshark
+TryExec=cleanshark
+Exec=cleanshark %f
+Terminal=false
+MimeType=application/vnd.tcpdump.pcap;application/x-pcapng;
+Categories=Network;Monitor;Qt;
+Keywords=wireshark;packet;capture;network;
