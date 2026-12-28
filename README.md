@@ -14,6 +14,10 @@
 
 [Introduction](#-part-1--introduction) · [Use it safely](#-part-2--how-to-use-it-and-run-it-safely) · [How it works](#-part-3--deep-dive-how-it-works) · [Security & scope](#-part-4--security-scope--metadata)
 
+<img src="assets/demo.gif" alt="Clicking through packets in CleanShark: the card on the right explains a secure connection, then warns about a password sent without encryption" width="100%">
+
+<sub>Recorded on Kali Linux with made-up sample traffic. No real network was captured.</sub>
+
 </div>
 
 ---
@@ -54,6 +58,17 @@ Add a translator. CleanShark keeps all of Wireshark and adds a **Clean View** ne
 | Windows, macOS and other Linux packages | ❌ | ✅ |
 
 <sub>Checked December 2026 with Wireshark 4.6.10 and the <a href="https://www.wireshark.org/docs/wsug_html_chunked/">Wireshark User's Guide</a>.</sub>
+
+<details>
+<summary><b>More pictures</b></summary>
+
+<br>
+
+<img src="assets/screen-alert.png" alt="A login form is selected and the card warns that a password was sent without encryption" width="100%">
+
+<img src="assets/screen-secure.png" alt="An encrypted connection is selected and the card says that only the two ends can read it" width="100%">
+
+</details>
 
 ---
 
@@ -209,7 +224,7 @@ patches/clean-view.patch   connects the card to Wireshark's window, purple theme
 profile/Clean View/        columns, row colours, filter buttons
 packaging/                 download, compile, package, menu entry, icon
 tests/make_sample.py       writes the made-up sample capture
-tests/test_plugin.py       checks the sentence and warnings for the sample
+tests/test_plugin.py       checks the sentences, warnings and filter buttons
 tests/test_net_info.cpp    checks the Linux network code
 tests/installed.sh         checks the installed package like a user would
 versions.env               the exact Wireshark version it is built from
@@ -267,7 +282,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 | | |
 |---|---|
 | **Version** | 4.6.10-1 (Wireshark 4.6.10, first CleanShark build) |
-| **Status** | Working, in use |
+| **Status** | Working, first release |
 | **Language** | C++ with Qt 6, Lua |
 | **Tested on** | Every change is built and tested on a clean Kali Linux by GitHub |
 | **License** | [GPL-2.0-or-later](LICENSE), the same as Wireshark. The matching source code is attached to each release |
