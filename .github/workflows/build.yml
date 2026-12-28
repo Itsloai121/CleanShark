@@ -25,7 +25,10 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             tshark python3 g++ pkgconf qt6-base-dev shellcheck
-      - run: sh tests/run.sh
+      - name: Run the quick tests as a normal user
+        run: |
+          useradd -m tester
+          runuser -u tester -- env HOME="$(getent passwd tester | cut -d: -f6)" sh tests/run.sh
 
   package:
     runs-on: ubuntu-latest

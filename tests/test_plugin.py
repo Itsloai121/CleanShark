@@ -40,6 +40,9 @@ def main():
     args = [a for a in sys.argv[1:] if a != "--installed"]
     installed = "--installed" in sys.argv
     tshark = args[0] if args else "tshark"
+    if not installed and hasattr(os, "geteuid") and os.geteuid() == 0:
+        print("Run this as a normal user: Wireshark ignores plugin scripts from root.")
+        return 1
     with tempfile.TemporaryDirectory() as tmp:
         sample = os.path.join(tmp, "sample.pcap")
         make_sample.main(sample)
